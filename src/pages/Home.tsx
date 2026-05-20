@@ -127,6 +127,7 @@ type CaseStudy = {
 };
 
 const siteUrl = "https://www.jgmao.com/";
+const workbenchLoginUrl = "https://ai.jgmao.com/login";
 const navItems: NavItem[] = [
   { href: "#flywheel-demo", label: { zh: "增长飞轮", en: "Growth Flywheel" } },
   { href: "#architecture", label: { zh: "核心场景", en: "Architecture" } },
@@ -2116,6 +2117,13 @@ function Home() {
                   </button>
                 ))}
               </div>
+
+              <a
+                href={workbenchLoginUrl}
+                className="rounded-full border border-cyan-200/18 bg-cyan-300/10 px-4 py-2 text-sm font-medium text-cyan-50 transition hover:border-cyan-200/36 hover:bg-cyan-300/16"
+              >
+                {locale === "zh" ? "登录工作台" : "Login"}
+              </a>
             </div>
 
             <button
@@ -2156,6 +2164,13 @@ function Home() {
                       </a>
                     );
                   })}
+
+                  <a
+                    href={workbenchLoginUrl}
+                    className="rounded-2xl border border-cyan-200/18 bg-cyan-300/10 px-4 py-3 text-sm font-medium text-cyan-50 transition hover:border-cyan-200/36 hover:bg-cyan-300/16"
+                  >
+                    {locale === "zh" ? "登录工作台" : "Login"}
+                  </a>
                 </div>
 
                 <div className="mt-4 flex items-center rounded-full border border-white/10 bg-white/5 p-1">
