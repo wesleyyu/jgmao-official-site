@@ -104,6 +104,24 @@ function buildWecomClaimPrompt(relationshipStatus?: string, accessLocked?: boole
   return "请添加企微客服，免费获得详细报告。";
 }
 
+function resolveWecomQrImage(supportUrl?: string) {
+  const value = supportUrl?.trim();
+  if (!value) return wecomSupportQrImage;
+  try {
+    const url = new URL(value);
+    const pathname = url.pathname.toLowerCase();
+    const contentHint = url.searchParams.get("type") || url.searchParams.get("format") || "";
+    if (/\.(png|jpe?g|webp|gif|svg)$/.test(pathname) || /image|qr|qrcode/i.test(contentHint)) {
+      return value;
+    }
+  } catch {
+    if (/\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(value)) {
+      return value;
+    }
+  }
+  return wecomSupportQrImage;
+}
+
 function readRecentReportToken() {
   if (typeof window === "undefined") {
     return "";
@@ -784,7 +802,7 @@ export default function GeoScorePage() {
               <p className="text-sm font-medium text-white">扫码添加企微客服</p>
               <p className="mt-2 text-xs leading-6 text-cyan-50/85">添加后自动解锁详细报告，并进入一对一沟通</p>
               <img
-                src={reportMeta?.wecomClaim?.supportUrl || wecomSupportQrImage}
+                src={resolveWecomQrImage(reportMeta?.wecomClaim?.supportUrl)}
                 alt="坚果猫企微客服二维码"
                 className="mx-auto mt-4 h-40 w-40 rounded-2xl border border-white/10 bg-white p-2"
               />

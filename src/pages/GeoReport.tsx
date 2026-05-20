@@ -321,6 +321,24 @@ function domainFromUrl(value?: string) {
   }
 }
 
+function resolveWecomQrImage(supportUrl?: string) {
+  const value = supportUrl?.trim();
+  if (!value) return wecomSupportQrImage;
+  try {
+    const url = new URL(value);
+    const pathname = url.pathname.toLowerCase();
+    const contentHint = url.searchParams.get("type") || url.searchParams.get("format") || "";
+    if (/\.(png|jpe?g|webp|gif|svg)$/.test(pathname) || /image|qr|qrcode/i.test(contentHint)) {
+      return value;
+    }
+  } catch {
+    if (/\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(value)) {
+      return value;
+    }
+  }
+  return wecomSupportQrImage;
+}
+
 function reportDisplayName(report?: GeoReport | null) {
   if (!report) return "企业官网";
   const company = report.input.company?.trim();
@@ -717,7 +735,7 @@ export default function GeoReportPage() {
                   <p className="text-sm font-medium text-white">扫码添加企微客服</p>
                   <p className="mt-2 text-xs leading-6 text-slate-300">添加完成后，报告会自动恢复查看权限。</p>
                   <img
-                    src={report.wecomClaim?.supportUrl || wecomSupportQrImage}
+                    src={resolveWecomQrImage(report.wecomClaim?.supportUrl)}
                     alt="坚果猫企微客服二维码"
                     className="mx-auto mt-4 h-44 w-44 rounded-2xl border border-white/10 bg-white p-2"
                   />
