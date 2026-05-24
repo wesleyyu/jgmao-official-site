@@ -259,24 +259,24 @@ const flywheelModules: FlywheelModule[] = [
     letter: "J",
     name: "Journey",
     title: {
-      zh: "AI 搜索需求路径",
-      en: "AI Search Demand Journey",
+      zh: "AI 搜索路径",
+      en: "AI Search Path",
     },
     compactTitle: {
-      zh: "需求路径",
-      en: "Demand Journey",
+      zh: "AI 搜索路径",
+      en: "AI Search Path",
     },
     summary: {
-      zh: "先识别客户会在 AI 搜索里提出哪些问题、比较哪些方案、关注哪些证据。",
-      en: "Identify what customers ask in AI search, which options they compare, and which proof they care about.",
+      zh: "客户在 AI 搜索、问答和搜索引擎里，如何找到你。",
+      en: "Understand how customers find you through AI search, Q&A, and search engines.",
     },
     description: {
-      zh: "先识别客户会在 AI 搜索里提出哪些问题、比较哪些方案、关注哪些证据，再反推企业官网、内容资产和咨询入口应该如何布局。",
-      en: "Start from customer questions in AI search, then work backward to the website structure, content assets, and consultation entry points.",
+      zh: "从客户在 AI 搜索、问答和搜索引擎里的真实问题出发，判断企业应该在哪些问题、场景和比较路径里被看见。",
+      en: "Start from real customer questions in AI search, Q&A, and search engines, then decide where the company should be visible.",
     },
     modalBody: {
-      zh: "Journey 模块决定企业应该在哪些 AI 搜索问题里被看见、哪些内容需要被 AI 理解，以及哪些入口需要承接潜在线索。它会把客户问题、比较路径和证据需求转成可执行的官网与内容布局。",
-      en: "Journey defines which AI search questions the brand should appear in, what AI needs to understand, and which entry points should capture potential leads.",
+      zh: "Journey 负责梳理客户从产生问题、搜索答案、比较方案到准备咨询的路径，把 AI 搜索问题、客户决策场景和官网承接入口连起来。",
+      en: "Journey maps the path from customer questions to AI answers, comparison, and inquiry, connecting search demand with website entry points.",
     },
     accent: "#52E6FF",
     glow: "rgba(82, 230, 255, 0.28)",
@@ -291,12 +291,12 @@ const flywheelModules: FlywheelModule[] = [
         en: "AI search question list",
       },
       {
-        zh: "客户决策路径图",
-        en: "Customer decision journey map",
+        zh: "客户搜索路径图",
+        en: "Customer search path map",
       },
       {
-        zh: "高意向内容入口",
-        en: "High-intent content entries",
+        zh: "高价值问题场景",
+        en: "High-value question scenarios",
       },
       {
         zh: "官网承接页面建议",
@@ -305,26 +305,26 @@ const flywheelModules: FlywheelModule[] = [
     ],
     signals: [
       {
-        zh: "搜索词群",
-        en: "Search clusters",
+        zh: "AI 搜索问题",
+        en: "AI search questions",
       },
       {
-        zh: "跳转路径",
-        en: "Navigation flows",
+        zh: "比较路径",
+        en: "Comparison paths",
       },
       {
-        zh: "咨询节点",
-        en: "Inquiry triggers",
+        zh: "证据需求",
+        en: "Proof needs",
       },
       {
-        zh: "转化阻塞点",
-        en: "Conversion blockers",
+        zh: "咨询入口",
+        en: "Inquiry entries",
       },
     ],
     metrics: [
-      { label: { zh: "需求洞察", en: "Demand Insight" }, value: "问题识别" },
+      { label: { zh: "问题覆盖", en: "Question Coverage" }, value: "持续补齐" },
       { label: { zh: "路径拆解", en: "Path Mapping" }, value: "链路清晰" },
-      { label: { zh: "场景归类", en: "Scenario Clustering" }, value: "持续补齐" },
+      { label: { zh: "意图识别", en: "Intent Insight" }, value: "高价值" },
     ],
     integrationTitle: {
       zh: "J 连接点",
@@ -332,12 +332,12 @@ const flywheelModules: FlywheelModule[] = [
     },
     integrations: [
       {
-        zh: "GEO 优化问题场景",
-        en: "GEO optimization scenarios",
+        zh: "AI 搜索与问答场景",
+        en: "AI search and Q&A scenarios",
       },
       {
-        zh: "可信内容资产选题方向",
-        en: "Trusted content asset topics",
+        zh: "官网页面与内容选题",
+        en: "Website pages and content topics",
       },
       {
         zh: "官网结构与线索承接入口",
@@ -345,33 +345,33 @@ const flywheelModules: FlywheelModule[] = [
       },
     ],
     nextStep: {
-      zh: "J 的输出会直接决定哪些内容先做、哪些页面先改、哪些入口先承接。",
-      en: "Journey outputs decide which content to build first, which pages to improve first, and which entries should capture leads first.",
+      zh: "J 的输出会决定哪些内容先做、哪些页面先改、哪些搜索场景先承接。",
+      en: "Journey outputs decide which content, pages, and search scenarios should be handled first.",
     },
   },
   {
     id: "growth-assets",
     letter: "G",
-    name: "Growth Assets",
+    name: "Growth",
     title: {
-      zh: "可信增长内容资产",
-      en: "Trusted Growth Assets",
+      zh: "AI 增长",
+      en: "AI Growth",
     },
     compactTitle: {
-      zh: "增长资产",
-      en: "Growth Assets",
+      zh: "AI 增长",
+      en: "AI Growth",
     },
     summary: {
-      zh: "把 AI 搜索需求路径转成官网页面、FAQ、案例、专题页、知识库素材和可信登记内容。",
-      en: "Turn AI search demand journeys into pages, FAQ, cases, topic assets, knowledge-base materials, and trusted registrations.",
+      zh: "通过官网页面、专题页、FAQ、案例、内容资产和转化入口，把企业表达转化为可被 AI 理解、采信、推荐并承接线索的增长资产。",
+      en: "Turn website pages, topic pages, FAQ, cases, assets, and conversion entries into growth assets AI can understand, trust, recommend, and convert.",
     },
     description: {
-      zh: "不是只生成文案，而是围绕客户问题、产品价值、案例证据和行业观点，沉淀可持续运营、可被 AI 理解和引用的增长资产。",
-      en: "This is not just copy generation. It builds reusable growth assets around customer questions, product value, case proof, and industry viewpoints.",
+      zh: "G 模块把 J 识别出的 AI 搜索路径，转成官网页面、专题页、FAQ、案例、内容资产和转化入口，让企业表达真正进入增长闭环。",
+      en: "Growth turns the AI search paths from Journey into pages, FAQ, cases, assets, and conversion entries that work as a growth loop.",
     },
     modalBody: {
-      zh: "Growth Assets 负责把 J 模块识别出来的 AI 搜索需求，转成官网页面、FAQ、案例、专题页、知识库素材、白皮书和可信登记内容，让内容不只是发布，而是成为可复用、可追踪、可持续优化的资产。",
-      en: "Growth Assets turns AI search demand from Journey into pages, FAQ, cases, topic assets, knowledge-base materials, white papers, and trusted registrations so content becomes reusable, trackable, and improvable.",
+      zh: "Growth 不是单纯写文章，而是把客户问题、产品价值、案例证据、FAQ、专题页和行动入口组合成可发布、可分发、可引用、可转化的增长资产。",
+      en: "Growth is not just writing articles. It combines questions, product value, case proof, FAQ, topic pages, and action entries into publishable, distributable, citable, and convertible assets.",
     },
     accent: "#9CF46B",
     glow: "rgba(156, 244, 107, 0.22)",
@@ -390,62 +390,62 @@ const flywheelModules: FlywheelModule[] = [
         en: "FAQ and case content",
       },
       {
-        zh: "企业知识库素材",
-        en: "Enterprise knowledge-base materials",
+        zh: "可分发内容资产",
+        en: "Distributable content assets",
       },
       {
-        zh: "可信登记内容资产",
-        en: "Trusted registration content assets",
+        zh: "转化入口与行动按钮",
+        en: "Conversion entries and action buttons",
       },
     ],
     signals: [
       {
-        zh: "内容缺口",
-        en: "Content gaps",
+        zh: "官网页面",
+        en: "Website pages",
       },
       {
-        zh: "页面模板",
-        en: "Page templates",
+        zh: "FAQ / 案例",
+        en: "FAQ / Cases",
       },
       {
-        zh: "下载转化点",
-        en: "Download-based conversion points",
+        zh: "内容资产",
+        en: "Content assets",
       },
       {
-        zh: "行业证据素材",
-        en: "Industry proof assets",
+        zh: "转化入口",
+        en: "Conversion entries",
       },
     ],
     metrics: [
-      { label: { zh: "内容沉淀", en: "Content Capture" }, value: "专题沉淀" },
-      { label: { zh: "证据补齐", en: "Proof Completion" }, value: "可信表达" },
-      { label: { zh: "引用优化", en: "Citation Optimization" }, value: "摘要优化" },
+      { label: { zh: "资产沉淀", en: "Asset Capture" }, value: "可发布" },
+      { label: { zh: "AI 理解", en: "AI Understanding" }, value: "结构化" },
+      { label: { zh: "转化承接", en: "Conversion" }, value: "可行动" },
     ],
     integrationTitle: {
       zh: "G 连接点",
-      en: "Growth Asset Integrations",
+      en: "Growth Integrations",
     },
     integrations: [
       {
-        zh: "AI 搜索需求路径",
-        en: "AI search demand journey",
+        zh: "AI 搜索路径",
+        en: "AI search path",
       },
       {
-        zh: "企业知识库与向量数据库",
-        en: "Enterprise knowledge base and vector database",
+        zh: "官网页面与专题页",
+        en: "Website and topic pages",
       },
       {
-        zh: "区块链可信登记",
-        en: "Blockchain trusted registration",
+        zh: "FAQ、案例与内容资产",
+        en: "FAQ, cases, and content assets",
       },
       {
-        zh: "媒体分发与外部可信信号",
-        en: "Media distribution and external trust signals",
+        zh: "表单、企微与客服入口",
+        en: "Forms, WeCom, and service entries",
       },
     ],
     nextStep: {
-      zh: "G 的输出会进入 Memory，沉淀为可检索、可调用、可复用的企业内容资产。",
-      en: "Growth Asset outputs enter Memory and become searchable, callable, and reusable enterprise content assets.",
+      zh: "G 的输出会进入 Memory，沉淀为企业内容大脑可以持续调用的资料、案例、知识和表达素材。",
+      en: "Growth outputs enter Memory as materials, cases, knowledge, and expression assets the enterprise content brain can keep using.",
     },
   },
   {
@@ -453,24 +453,24 @@ const flywheelModules: FlywheelModule[] = [
     letter: "M",
     name: "Memory",
     title: {
-      zh: "企业内容资产大脑",
-      en: "Enterprise Content Memory",
+      zh: "企业内容大脑",
+      en: "Enterprise Content Brain",
     },
     compactTitle: {
-      zh: "资产大脑",
-      en: "Content Memory",
+      zh: "内容大脑",
+      en: "Content Brain",
     },
     summary: {
-      zh: "把可信增长内容资产沉淀为可检索、可调用、可复用的企业知识记忆。",
-      en: "Turn trusted growth assets into searchable, callable, and reusable enterprise knowledge memory.",
+      zh: "沉淀企业资料、案例、知识和品牌语气，让 AI 能准确调用、稳定表达。",
+      en: "Store company materials, cases, knowledge, and brand voice so AI can retrieve and express them consistently.",
     },
     description: {
-      zh: "把官网页面、FAQ、案例、文章、白皮书和产品资料沉淀进企业知识库、向量数据库与知识图谱，形成企业内容资产大脑。",
-      en: "Store pages, FAQ, cases, articles, white papers, and product materials in the enterprise knowledge base, vector database, and knowledge graph.",
+      zh: "M 模块把官网页面、FAQ、案例、文章、产品资料和品牌语气沉淀进知识库、向量数据库与知识图谱，形成可调用的企业内容大脑。",
+      en: "Memory stores pages, FAQ, cases, articles, product materials, and brand voice in the knowledge base, vector database, and knowledge graph.",
     },
     modalBody: {
-      zh: "Memory 让内容资产不再散落在官网、文档和不同渠道里，而是进入企业知识库、向量数据库和知识图谱，成为可被官网生成、AI 智能客服、GEO 内容创作和推荐监测持续调用的企业内容资产大脑。",
-      en: "Memory prevents content assets from staying scattered across websites, documents, and channels. It turns them into an enterprise memory that websites, AI service agents, GEO content, and recommendation monitoring can keep using.",
+      zh: "Memory 让企业内容不再散落在官网、文档和不同渠道里，而是沉淀为可检索、可调用、可复用的内容大脑，支撑 AI 写作、官网更新、智能客服和推荐监测。",
+      en: "Memory keeps enterprise content from being scattered across pages, documents, and channels. It becomes a retrievable and reusable content brain for AI writing, site updates, service agents, and monitoring.",
     },
     accent: "#FFC966",
     glow: "rgba(255, 201, 102, 0.2)",
@@ -493,32 +493,32 @@ const flywheelModules: FlywheelModule[] = [
         en: "Enterprise knowledge graph",
       },
       {
-        zh: "可复用内容资产库",
-        en: "Reusable content asset library",
+        zh: "品牌语气与表达规范",
+        en: "Brand voice and expression rules",
       },
     ],
     signals: [
       {
-        zh: "引用率",
-        en: "Citation rate",
+        zh: "资料完整度",
+        en: "Material completeness",
       },
       {
-        zh: "停留时长",
-        en: "Dwell time",
+        zh: "知识可调用度",
+        en: "Knowledge retrievability",
       },
       {
-        zh: "表单完成率",
-        en: "Form completion",
+        zh: "品牌语气一致性",
+        en: "Brand voice consistency",
       },
       {
-        zh: "实验胜率",
-        en: "Experiment win rate",
+        zh: "语义关系",
+        en: "Semantic relations",
       },
     ],
     metrics: [
-      { label: { zh: "知识沉淀", en: "Knowledge Capture" }, value: "持续" },
+      { label: { zh: "资料沉淀", en: "Material Capture" }, value: "持续" },
       { label: { zh: "语义调用", en: "Semantic Retrieval" }, value: "多场景" },
-      { label: { zh: "持续更新", en: "Continuous Updates" }, value: "常态化" },
+      { label: { zh: "表达稳定", en: "Voice Stability" }, value: "一致" },
     ],
     integrationTitle: {
       zh: "M 连接点",
@@ -526,12 +526,12 @@ const flywheelModules: FlywheelModule[] = [
     },
     integrations: [
       {
-        zh: "可信增长内容资产",
-        en: "Trusted growth assets",
+        zh: "官网页面、FAQ 与案例",
+        en: "Pages, FAQ, and cases",
       },
       {
-        zh: "官网生成与内容更新",
-        en: "Website generation and content updates",
+        zh: "企业资料与产品知识",
+        en: "Company materials and product knowledge",
       },
       {
         zh: "AI 智能客服与咨询承接",
@@ -543,8 +543,8 @@ const flywheelModules: FlywheelModule[] = [
       },
     ],
     nextStep: {
-      zh: "M 的输出会进入 Authority，用知识库、图谱和可信记录支撑品牌被 AI 采信与推荐。",
-      en: "Memory outputs enter Authority, using the knowledge base, graph, and trusted records to support AI trust and recommendation.",
+      zh: "M 的输出会进入 Authority，用准确资料、案例知识和稳定表达支撑企业被 AI 采信与推荐。",
+      en: "Memory outputs enter Authority, using accurate materials, case knowledge, and stable expression to support AI trust and recommendation.",
     },
   },
   {
@@ -552,24 +552,24 @@ const flywheelModules: FlywheelModule[] = [
     letter: "A",
     name: "Authority",
     title: {
-      zh: "权威可信建设",
-      en: "Authority and Trust Building",
+      zh: "可信权威建设",
+      en: "Trusted Authority Building",
     },
     compactTitle: {
-      zh: "权威可信",
+      zh: "可信权威",
       en: "Authority",
     },
     summary: {
-      zh: "用可信记录、知识图谱、案例资质和外部信号，增强品牌被 AI 采信、引用和推荐的基础。",
-      en: "Use trusted records, knowledge graphs, credentials, and external signals to strengthen AI trust, citation, and recommendation.",
+      zh: "通过区块链可信登记、权威媒体合作、客户案例、资质证明、专家观点和外部可信信号，增强企业被 AI 采信与推荐的基础。",
+      en: "Use trusted registration, authoritative media, cases, credentials, expert viewpoints, and external signals to strengthen AI trust and recommendation.",
     },
     description: {
-      zh: "通过区块链可信登记、企业知识图谱、客户案例、资质证明、专家观点、权威媒体合作和外部可信信号，建立可被验证、可被引用、可被背书的可信证据链。",
-      en: "Build a verifiable and citable proof chain through blockchain trusted registration, enterprise knowledge graphs, cases, credentials, expert viewpoints, authoritative media cooperation, and external trust signals.",
+      zh: "A 模块把企业资料、案例和外部信号组织成可信证据链，让官网内容、媒体内容和 AI 回答都有更充分的采信依据。",
+      en: "Authority organizes company materials, cases, and external signals into a trusted proof chain so website content, media content, and AI answers have stronger evidence.",
     },
     modalBody: {
-      zh: "Authority 模块负责把 Memory 沉淀的企业内容资产进一步变成可信证据链。它把可信登记、知识图谱、案例、资质、专家观点和外部内容信号组织起来，让用户和 AI 更容易相信、引用和推荐企业。",
-      en: "Authority turns the enterprise content memory into a trusted evidence chain. It organizes trusted registration, knowledge graphs, cases, credentials, expert viewpoints, and external content signals so people and AI models can trust, cite, and recommend the company more easily.",
+      zh: "Authority 负责补齐区块链可信登记、权威媒体合作、客户案例、资质证明、专家观点和外部可信信号，让用户和 AI 有理由采信、引用和推荐企业。",
+      en: "Authority adds trusted registration, authoritative media cooperation, customer cases, credentials, expert viewpoints, and external trust signals so people and AI have reasons to trust, cite, and recommend the company.",
     },
     accent: "#FF7F7F",
     glow: "rgba(255, 127, 127, 0.22)",
@@ -588,8 +588,8 @@ const flywheelModules: FlywheelModule[] = [
         en: "Enterprise knowledge graph enhancement",
       },
       {
-        zh: "客户案例与资质证明",
-        en: "Customer cases and credential proof",
+        zh: "客户案例、资质与专家观点",
+        en: "Cases, credentials, and expert viewpoints",
       },
       {
         zh: "权威内容与外部可信信号",
@@ -598,12 +598,12 @@ const flywheelModules: FlywheelModule[] = [
     ],
     signals: [
       {
-        zh: "引用来源",
-        en: "Source references",
+        zh: "可信登记",
+        en: "Trusted registration",
       },
       {
-        zh: "品牌露出",
-        en: "Brand visibility",
+        zh: "权威媒体",
+        en: "Authoritative media",
       },
       {
         zh: "专家证据",
@@ -625,8 +625,8 @@ const flywheelModules: FlywheelModule[] = [
     },
     integrations: [
       {
-        zh: "企业内容资产大脑",
-        en: "Enterprise content memory",
+        zh: "企业内容大脑",
+        en: "Enterprise content brain",
       },
       {
         zh: "可信内容分发",
@@ -642,8 +642,8 @@ const flywheelModules: FlywheelModule[] = [
       },
     ],
     nextStep: {
-      zh: "A 的输出会进入 Orchestration，把被采信、被引用和被推荐的机会持续转化为执行动作和增长闭环。",
-      en: "Authority outputs enter Orchestration, turning trust, citation, and recommendation opportunities into ongoing actions and growth loops.",
+      zh: "A 的输出会进入 Opportunity，把被采信、被引用和被推荐的机会转化为可承接的增长线索。",
+      en: "Authority outputs enter Opportunity, turning trust, citation, and recommendation opportunities into capturable growth leads.",
     },
   },
   {
@@ -659,16 +659,16 @@ const flywheelModules: FlywheelModule[] = [
       en: "Opportunity",
     },
     summary: {
-      zh: "把 AI 推荐、官网访问、内容咨询和表单线索接住，让客户兴趣有路径被跟进。",
-      en: "Capture AI recommendations, website visits, content inquiries, and form leads so customer interest has a path to follow-up.",
+      zh: "把曝光、访问、咨询转成表单、企微、客服和真实业务机会。",
+      en: "Turn exposure, visits, and inquiries into forms, WeCom conversations, service interactions, and real business opportunities.",
     },
     description: {
-      zh: "通过官网入口、智能客服、企微承接、线索通知与复测反馈，把用户从看见、理解、咨询、留资到后续跟进串成持续运行的增长闭环。",
-      en: "Use website entry points, AI customer service, WeCom handoff, lead notifications, and retesting feedback to connect visibility, understanding, inquiry, lead capture, and follow-up into a continuous growth loop.",
+      zh: "O 模块把 AI 搜索带来的曝光、官网访问、内容咨询和表单线索接住，通过官网入口、企微、客服和通知机制转成可跟进机会。",
+      en: "Opportunity captures exposure, website visits, content inquiries, and form leads from AI search, then turns them into follow-up opportunities through website entries, WeCom, service, and notifications.",
     },
     modalBody: {
-      zh: "Opportunity 负责把前面 J-G-M-A 产生的内容资产、可信信号和推荐机会，连接到真实的客户承接动作。底层通过 Orchestration 编排能力，把用户从看见、理解、咨询、留资到后续跟进串成一个持续运行的增长闭环。",
-      en: "Opportunity connects the content assets, trust signals, and recommendation opportunities created by J-G-M-A to real customer handoff actions. Under the hood, orchestration connects visibility, understanding, inquiry, lead capture, and follow-up into an operating growth loop.",
+      zh: "Opportunity 负责把前面 J-G-M-A 形成的可见性、增长资产、内容大脑和可信证据，连接到真实的客户承接动作，形成可跟进、可复测、可优化的增长闭环。",
+      en: "Opportunity connects the visibility, growth assets, content brain, and trusted proof created by J-G-M-A to real customer handoff actions, forming a loop that can be followed up, retested, and improved.",
     },
     accent: "#B592FF",
     glow: "rgba(181, 146, 255, 0.2)",
@@ -683,44 +683,44 @@ const flywheelModules: FlywheelModule[] = [
         en: "Website conversion entry points",
       },
       {
-        zh: "智能客服与企微承接",
-        en: "AI customer service and WeCom handoff",
+        zh: "表单、企微与客服承接",
+        en: "Forms, WeCom, and service handoff",
       },
       {
         zh: "线索通知与跟进路径",
         en: "Lead notifications and follow-up paths",
       },
       {
-        zh: "优化复测与转化反馈",
-        en: "Optimization retesting and conversion feedback",
+        zh: "真实业务机会记录",
+        en: "Real opportunity records",
       },
     ],
     signals: [
       {
-        zh: "发布节奏",
-        en: "Publishing cadence",
+        zh: "官网访问",
+        en: "Website visits",
       },
       {
-        zh: "任务回写",
-        en: "Task write-back",
+        zh: "表单提交",
+        en: "Form submissions",
       },
       {
-        zh: "异常触发",
-        en: "Exception triggers",
+        zh: "企微 / 客服咨询",
+        en: "WeCom / service inquiries",
       },
       {
-        zh: "优化优先级",
-        en: "Optimization priority",
+        zh: "成交机会",
+        en: "Business opportunities",
       },
     ],
     metrics: [
       { label: { zh: "线索承接", en: "Lead Capture" }, value: "多入口" },
       { label: { zh: "跟进协同", en: "Follow-up Sync" }, value: "自动通知" },
-      { label: { zh: "复测反馈", en: "Retest Feedback" }, value: "持续回流" },
+      { label: { zh: "机会转化", en: "Opportunity" }, value: "可跟进" },
     ],
     integrationTitle: {
       zh: "O 连接点",
-      en: "Orchestration Integrations",
+      en: "Opportunity Integrations",
     },
     integrations: [
       {
@@ -728,8 +728,8 @@ const flywheelModules: FlywheelModule[] = [
         en: "AI recommendation monitoring",
       },
       {
-        zh: "官网与内容发布系统",
-        en: "Website and content publishing system",
+        zh: "官网表单与行动入口",
+        en: "Website forms and action entries",
       },
       {
         zh: "企业知识库与智能客服",
@@ -741,8 +741,8 @@ const flywheelModules: FlywheelModule[] = [
       },
     ],
     nextStep: {
-      zh: "O 会把 J-G-M-A 形成的可见性、内容资产、知识沉淀和可信信号，转化为可承接、可跟进、可复测的增长机会。",
-      en: "Opportunity turns the visibility, content assets, knowledge memory, and trust signals created by J-G-M-A into growth opportunities that can be captured, followed up, and retested.",
+      zh: "O 会把 J-G-M-A 形成的可见性、增长资产、内容大脑和可信证据，转化为可承接、可跟进、可复测的增长机会。",
+      en: "Opportunity turns the visibility, growth assets, content brain, and trusted proof created by J-G-M-A into growth opportunities that can be captured, followed up, and retested.",
     },
   },
 ];
