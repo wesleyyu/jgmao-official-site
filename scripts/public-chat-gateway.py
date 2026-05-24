@@ -147,7 +147,11 @@ def get_public_chat_api_key():
 def is_authorized(handler):
     if not SHARED_TOKEN:
         return True
-    return handler.headers.get("Authorization", "") == "Bearer {}".format(SHARED_TOKEN)
+    if handler.headers.get("Authorization", "") == "Bearer {}".format(SHARED_TOKEN):
+        return True
+    params = parse_qs(urlparse(handler.path).query or "")
+    request_token = ((params.get("token") or params.get("access_token") or [""])[0] or "").strip()
+    return bool(request_token) and secrets.compare_digest(request_token, SHARED_TOKEN)
 
 
 def is_zh(text):
@@ -1216,6 +1220,59 @@ def list_pending_insight_tasks():
     return items
 
 
+def list_insight_tasks(statuses=None, limit=50):
+    status_set = {item.strip() for item in (statuses or []) if item.strip()}
+    items = []
+    paths = sorted(insight_task_dir().glob("*.json"), key=lambda item: item.stat().st_mtime, reverse=True)
+    for path in paths:
+        if len(items) >= limit:
+            break
+        try:
+            task = json.loads(path.read_text(encoding="utf-8"))
+            if status_set and task.get("status") not in status_set:
+                continue
+            draft = task.get("draft") or {}
+            items.append(
+                {
+                    "slug": task.get("slug") or "",
+                    "status": task.get("status") or "",
+                    "source": task.get("source") or "",
+                    "operator": task.get("operator") or "",
+                    "title": draft.get("title") or "",
+                    "summary": draft.get("summary") or "",
+                    "articleUrl": "{}/insights/{}/".format(PUBLIC_SITE_URL, task.get("slug") or ""),
+                    "createdAt": task.get("createdAt") or "",
+                    "updatedAt": task.get("updatedAt") or "",
+                    "approvedAt": task.get("approvedAt") or "",
+                    "publishedAt": task.get("publishedAt") or draft.get("publishedAt") or "",
+                }
+            )
+        except Exception:
+            continue
+    return items
+
+
+def read_recent_leads(limit=50):
+    log_path = Path(LEAD_LOG_FILE)
+    if not log_path.exists():
+        return []
+
+    lines = log_path.read_text(encoding="utf-8").splitlines()
+    items = []
+    for line in reversed(lines):
+        if len(items) >= limit:
+            break
+        stripped = line.strip()
+        if not stripped:
+            continue
+        try:
+            entry = json.loads(stripped)
+        except Exception:
+            continue
+        items.append(entry)
+    return items
+
+
 def build_insight_task_from_feishu_doc(doc_url, operator=""):
     document_id = extract_feishu_docx_token(doc_url)
     token = fetch_feishu_tenant_access_token()
@@ -1246,6 +1303,102 @@ def update_insight_task_status(slug, status, operator=""):
         task["approvedAt"] = task["updatedAt"]
     if status == "cancelled":
         task["cancelledAt"] = task["updatedAt"]
+    write_insight_task(task)
+    return task
+
+
+def normalize_growth_engine_sections(title, summary, sections):
+    normalized = []
+    if isinstance(sections, list):
+        for item in sections:
+            if not isinstance(item, dict):
+                continue
+            section_title = str(item.get("title") or "").strip()
+            section_body = str(item.get("body") or "").strip()
+            if not (section_title and section_body):
+                continue
+            section = {
+                "title": section_title,
+                "body": section_body,
+            }
+            bullets = [
+                str(bullet).strip()
+                for bullet in (item.get("bullets") or [])
+                if str(bullet).strip()
+            ]
+            if bullets:
+                section["bullets"] = bullets
+            normalized.append(section)
+    if normalized:
+        return normalized
+    return [
+        {
+            "title": title or "正文",
+            "body": summary or title or "官网发布任务已从增长引擎同步，请补充正文后发布。",
+        }
+    ]
+
+
+def build_insight_task_from_growth_engine(payload, operator=""):
+    draft = payload.get("draft") if isinstance(payload.get("draft"), dict) else {}
+    article = payload.get("article") if isinstance(payload.get("article"), dict) else {}
+    nested_payload = payload.get("payload") if isinstance(payload.get("payload"), dict) else {}
+    nested_article = nested_payload.get("article") if isinstance(nested_payload.get("article"), dict) else {}
+    source_article = {**nested_article, **article}
+
+    title = str(draft.get("title") or source_article.get("title") or "").strip()
+    if not title:
+        raise RuntimeError("缺少文章标题。")
+
+    summary = str(draft.get("summary") or draft.get("description") or source_article.get("excerpt") or "").strip()
+    if not summary:
+        summary = title
+
+    slug = sanitize_insight_slug(draft.get("slug") or source_article.get("slug") or slugify_insight_title(title))
+    if not slug:
+        raise RuntimeError("缺少有效文章 slug。")
+
+    incoming_status = str(payload.get("status") or draft.get("status") or "").strip().lower()
+    task_status = "approved" if incoming_status in ["published", "publish", "approved"] else "pending"
+    today = datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d")
+    normalized_draft = {
+        "slug": slug,
+        "status": "published" if task_status == "approved" else "draft",
+        "category": draft.get("category") or "JGMAO 增长洞察",
+        "title": title,
+        "summary": summary,
+        "description": draft.get("description") or summary,
+        "seoTitle": draft.get("seoTitle") or "{} | 坚果猫 JGMAO".format(title),
+        "seoDescription": draft.get("seoDescription") or summary,
+        "publishedAt": draft.get("publishedAt") or today,
+        "readingTime": draft.get("readingTime") or "5 min",
+        "metric": draft.get("metric") or "JGMAO",
+        "metricLabel": draft.get("metricLabel") or "增长资产",
+        "iconKey": draft.get("iconKey") or "file-search",
+        "relatedFaqIds": draft.get("relatedFaqIds") if isinstance(draft.get("relatedFaqIds"), list) else [],
+        "distributionTargets": draft.get("distributionTargets")
+        if isinstance(draft.get("distributionTargets"), list)
+        else ["website", "growth-engine"],
+        "feishuReady": bool(draft.get("feishuReady")),
+        "source": draft.get("source") if isinstance(draft.get("source"), dict) else {
+            "type": "growth_engine_article",
+            "articleId": source_article.get("id") or source_article.get("articleId") or "",
+        },
+        "sections": normalize_growth_engine_sections(title, summary, draft.get("sections")),
+    }
+    now = datetime.now(timezone.utc).astimezone().isoformat()
+    task = {
+        "slug": slug,
+        "status": task_status,
+        "source": "growth_engine",
+        "article": source_article,
+        "draft": normalized_draft,
+        "operator": operator,
+        "createdAt": now,
+        "updatedAt": now,
+    }
+    if task_status == "approved":
+        task["approvedAt"] = now
     write_insight_task(task)
     return task
 
@@ -2680,7 +2833,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_OPTIONS(self):
         path_only = (self.path or "").split("?", 1)[0]
-        if path_only not in ["/chat", "/lead", "/geo-score", "/wechat/share-config", "/geo-report", "/wechat/pay/start", "/wechat/pay/callback", "/pay/wechat/callback", "/pay/wechat/callback/", "/auth/callback", "/api/wechat/pay/notify", "/wechat/pay/notify", "/pay/notify", "/wecom/contact/callback", "/feishu/insight/events"]:
+        if path_only not in ["/chat", "/lead", "/geo-score", "/wechat/share-config", "/geo-report", "/wechat/pay/start", "/wechat/pay/callback", "/pay/wechat/callback", "/pay/wechat/callback/", "/auth/callback", "/api/wechat/pay/notify", "/wechat/pay/notify", "/pay/notify", "/wecom/contact/callback", "/feishu/insight/events", "/insights/publish-task", "/api/insights/publish-task", "/insights/publish-tasks", "/api/insights/publish-tasks", "/insights/publish-task/status", "/api/insights/publish-task/status", "/leads", "/api/leads"]:
             self.send_error(404, "Not found")
             return
         self.send_response(204)
@@ -2725,6 +2878,12 @@ class Handler(BaseHTTPRequestHandler):
         if path_only == "/wecom/contact/callback":
             self._handle_wecom_contact_callback()
             return
+        if path_only in ["/insights/publish-tasks", "/api/insights/publish-tasks"]:
+            self._handle_insight_publish_tasks_list()
+            return
+        if path_only in ["/leads", "/api/leads"]:
+            self._handle_leads_list()
+            return
         if path_only.startswith("/geo-plan-share/"):
             self._handle_geo_plan_share_page()
             return
@@ -2752,6 +2911,14 @@ class Handler(BaseHTTPRequestHandler):
 
         if path_only == "/feishu/insight/events":
             self._handle_feishu_insight_event()
+            return
+
+        if path_only in ["/insights/publish-task", "/api/insights/publish-task"]:
+            self._handle_insight_publish_task()
+            return
+
+        if path_only in ["/insights/publish-task/status", "/api/insights/publish-task/status"]:
+            self._handle_insight_publish_task_status()
             return
 
         if path_only != "/chat":
@@ -3335,6 +3502,101 @@ class Handler(BaseHTTPRequestHandler):
             )
         except Exception as error:
             self._write_json(500, {"ok": False, "error": str(error) or "提交失败，请稍后再试。"})
+
+    def _handle_insight_publish_task(self):
+        if not is_authorized(self):
+            self._write_json(401, {"ok": False, "error": "Unauthorized"})
+            return
+
+        try:
+            content_length = int(self.headers.get("Content-Length", "0"))
+            raw_body = self.rfile.read(content_length) if content_length > 0 else b"{}"
+            payload = json.loads(raw_body.decode("utf-8") or "{}")
+            operator = (
+                self.headers.get("X-JGMAO-Operator")
+                or payload.get("operator")
+                or payload.get("source")
+                or "growth-engine"
+            )
+            task = build_insight_task_from_growth_engine(payload, operator=operator)
+            slug = task.get("slug") or ""
+            article_url = "{}/insights/{}/".format(PUBLIC_SITE_URL, slug)
+            self._write_json(
+                200,
+                {
+                    "ok": True,
+                    "slug": slug,
+                    "taskStatus": task.get("status"),
+                    "articleUrl": article_url,
+                    "externalUrl": article_url,
+                    "nextAction": "npm run insight:publish-approved -- {}".format(slug)
+                    if task.get("status") == "approved"
+                    else "请先审核官网文章任务",
+                },
+                cache_control=True,
+            )
+        except Exception as error:
+            self._write_json(500, {"ok": False, "error": str(error) or "官网文章任务写入失败。"})
+
+    def _handle_insight_publish_tasks_list(self):
+        if not is_authorized(self):
+            self._write_json(401, {"ok": False, "error": "Unauthorized"})
+            return
+
+        try:
+            params = parse_qs(urlparse(self.path).query or "")
+            limit = max(1, min(int((params.get("limit") or ["50"])[0] or 50), 200))
+            statuses = []
+            for value in params.get("status") or []:
+                statuses.extend([item.strip() for item in value.split(",") if item.strip()])
+            tasks = list_insight_tasks(statuses=statuses, limit=limit)
+            self._write_json(200, {"ok": True, "tasks": tasks, "count": len(tasks)}, cache_control=True)
+        except Exception as error:
+            self._write_json(500, {"ok": False, "error": str(error) or "官网文章任务读取失败。"})
+
+    def _handle_insight_publish_task_status(self):
+        if not is_authorized(self):
+            self._write_json(401, {"ok": False, "error": "Unauthorized"})
+            return
+
+        try:
+            content_length = int(self.headers.get("Content-Length", "0"))
+            raw_body = self.rfile.read(content_length) if content_length > 0 else b"{}"
+            payload = json.loads(raw_body.decode("utf-8") or "{}")
+            slug = sanitize_insight_slug(payload.get("slug") or "")
+            status = str(payload.get("status") or "").strip()
+            operator = str(payload.get("operator") or "growth-engine").strip()
+            if status not in ["pending", "approved", "cancelled"]:
+                self._write_json(400, {"ok": False, "error": "无效状态，仅支持 pending、approved、cancelled。"})
+                return
+            task = update_insight_task_status(slug, status, operator=operator)
+            self._write_json(
+                200,
+                {
+                    "ok": True,
+                    "slug": task.get("slug") or slug,
+                    "taskStatus": task.get("status") or status,
+                    "articleUrl": "{}/insights/{}/".format(PUBLIC_SITE_URL, task.get("slug") or slug),
+                },
+                cache_control=True,
+            )
+        except FileNotFoundError:
+            self._write_json(404, {"ok": False, "error": "官网文章任务不存在。"}, cache_control=True)
+        except Exception as error:
+            self._write_json(500, {"ok": False, "error": str(error) or "官网文章任务状态更新失败。"})
+
+    def _handle_leads_list(self):
+        if not is_authorized(self):
+            self._write_json(401, {"ok": False, "error": "Unauthorized"})
+            return
+
+        try:
+            params = parse_qs(urlparse(self.path).query or "")
+            limit = max(1, min(int((params.get("limit") or ["50"])[0] or 50), 200))
+            leads = read_recent_leads(limit=limit)
+            self._write_json(200, {"ok": True, "leads": leads, "count": len(leads)}, cache_control=True)
+        except Exception as error:
+            self._write_json(500, {"ok": False, "error": str(error) or "官网线索读取失败。"})
 
     def _write_json(self, status, payload, cache_control=False):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
