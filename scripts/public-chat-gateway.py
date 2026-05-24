@@ -24,6 +24,7 @@ from urllib.parse import parse_qs, quote, urlencode, urljoin, urlparse
 HOST = os.environ.get("HOST", "127.0.0.1")
 PORT = int(os.environ.get("PORT", "18788"))
 SHARED_TOKEN = os.environ.get("AGENT_BRIDGE_TOKEN", "")
+OFFICIAL_MANAGEMENT_TOKEN = os.environ.get("OFFICIAL_MANAGEMENT_TOKEN", "").strip()
 PUBLIC_CHAT_MODEL = os.environ.get("PUBLIC_CHAT_MODEL", "qwen3.6-plus")
 PUBLIC_CHAT_API_BASE_URL = os.environ.get("PUBLIC_CHAT_API_BASE_URL", "https://coding.dashscope.aliyuncs.com/v1").rstrip("/")
 PUBLIC_CHAT_API_KEY = os.environ.get("PUBLIC_CHAT_API_KEY", "")
@@ -152,6 +153,17 @@ def is_authorized(handler):
     params = parse_qs(urlparse(handler.path).query or "")
     request_token = ((params.get("token") or params.get("access_token") or [""])[0] or "").strip()
     return bool(request_token) and secrets.compare_digest(request_token, SHARED_TOKEN)
+
+
+def is_management_authorized(handler):
+    token = OFFICIAL_MANAGEMENT_TOKEN or SHARED_TOKEN
+    if not token:
+        return False
+    if handler.headers.get("Authorization", "") == "Bearer {}".format(token):
+        return True
+    params = parse_qs(urlparse(handler.path).query or "")
+    request_token = ((params.get("token") or params.get("access_token") or [""])[0] or "").strip()
+    return bool(request_token) and secrets.compare_digest(request_token, token)
 
 
 def is_zh(text):
@@ -3504,7 +3516,7 @@ class Handler(BaseHTTPRequestHandler):
             self._write_json(500, {"ok": False, "error": str(error) or "提交失败，请稍后再试。"})
 
     def _handle_insight_publish_task(self):
-        if not is_authorized(self):
+        if not is_management_authorized(self):
             self._write_json(401, {"ok": False, "error": "Unauthorized"})
             return
 
@@ -3539,7 +3551,7 @@ class Handler(BaseHTTPRequestHandler):
             self._write_json(500, {"ok": False, "error": str(error) or "官网文章任务写入失败。"})
 
     def _handle_insight_publish_tasks_list(self):
-        if not is_authorized(self):
+        if not is_management_authorized(self):
             self._write_json(401, {"ok": False, "error": "Unauthorized"})
             return
 
@@ -3555,7 +3567,7 @@ class Handler(BaseHTTPRequestHandler):
             self._write_json(500, {"ok": False, "error": str(error) or "官网文章任务读取失败。"})
 
     def _handle_insight_publish_task_status(self):
-        if not is_authorized(self):
+        if not is_management_authorized(self):
             self._write_json(401, {"ok": False, "error": "Unauthorized"})
             return
 
@@ -3586,7 +3598,7 @@ class Handler(BaseHTTPRequestHandler):
             self._write_json(500, {"ok": False, "error": str(error) or "官网文章任务状态更新失败。"})
 
     def _handle_leads_list(self):
-        if not is_authorized(self):
+        if not is_management_authorized(self):
             self._write_json(401, {"ok": False, "error": "Unauthorized"})
             return
 
