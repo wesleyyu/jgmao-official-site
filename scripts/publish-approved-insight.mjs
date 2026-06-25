@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, "..");
+const faqsPath = path.join(rootDir, "src/content/faqs.ts");
 
 function usage() {
   console.log(`Usage:
@@ -55,6 +56,124 @@ function assertSlug(value) {
   return slug;
 }
 
+function localized(value, fallback = "") {
+  if (typeof value === "string") {
+    const text = value.trim() || fallback;
+    return { zh: text, en: text };
+  }
+
+  if (value && typeof value === "object") {
+    const zh = typeof value.zh === "string" && value.zh.trim() ? value.zh.trim() : fallback;
+    const en = typeof value.en === "string" && value.en.trim() ? value.en.trim() : zh;
+    return { zh, en };
+  }
+
+  return { zh: fallback, en: fallback };
+}
+
+function localizedArray(items = []) {
+  if (!Array.isArray(items)) return [];
+  return items.map((item) => localized(item)).filter((item) => item.zh);
+}
+
+function taskDirectory(task, draft) {
+  const directory = String(task.directory || draft.directory || task.article?.directory || "").trim().toLowerCase();
+  if (directory) return directory;
+  const articleType = String(task.articleType || draft.articleType || task.article?.articleType || "").trim().toUpperCase();
+  if (articleType === "QA") return "faq";
+  if (articleType === "CASE_STUDY") return "cases";
+  return "insights";
+}
+
+function isFaqTask(task, draft) {
+  return taskDirectory(task, draft) === "faq" || String(task.articleType || draft.articleType || "").trim().toUpperCase() === "QA";
+}
+
+function buildFaqAnswer(draft) {
+  if (typeof draft.answer === "string" && draft.answer.trim()) {
+    return draft.answer.trim();
+  }
+
+  if (Array.isArray(draft.sections) && draft.sections.length) {
+    const answer = draft.sections
+      .map((section) => {
+        const title = localized(section.title).zh;
+        const body = localized(section.body).zh;
+        if (!body) return "";
+        if (!title || title === "正文") return body;
+        return `${title}：${body}`;
+      })
+      .filter(Boolean)
+      .join("\n\n");
+    if (answer) return answer;
+  }
+
+  return String(draft.description || draft.summary || draft.title || "").trim();
+}
+
+function serializeFaqItem(item) {
+  return JSON.stringify(item, null, 2)
+    .replaceAll('"id":', "id:")
+    .replaceAll('"question":', "question:")
+    .replaceAll('"answer":', "answer:")
+    .replaceAll('"featured":', "featured:")
+    .replaceAll('"tags":', "tags:")
+    .replaceAll('"relatedInsightSlugs":', "relatedInsightSlugs:")
+    .replaceAll('"publishing":', "publishing:")
+    .replaceAll('"status":', "status:")
+    .replaceAll('"source":', "source:")
+    .replaceAll('"openclawAgent":', "openclawAgent:")
+    .replaceAll('"distributionTargets":', "distributionTargets:")
+    .replaceAll('"feishuReady":', "feishuReady:")
+    .replaceAll('"zh":', "zh:")
+    .replaceAll('"en":', "en:");
+}
+
+async function importFaqDraft(draft) {
+  const id = assertSlug(draft.slug);
+  const question = localized(draft.title);
+  const answer = localized(draft.answer || buildFaqAnswer(draft));
+
+  if (!question.zh) throw new Error("FAQ title is required.");
+  if (!answer.zh) throw new Error("FAQ answer is required.");
+
+  const category = localized(draft.category, "FAQ");
+  const tags = localizedArray(draft.tags);
+  const faqItem = {
+    id,
+    question,
+    answer,
+    featured: Boolean(draft.featured),
+    tags: tags.length ? tags : [category],
+    relatedInsightSlugs: Array.isArray(draft.relatedInsightSlugs) ? draft.relatedInsightSlugs : [],
+    publishing: {
+      status: "published",
+      source: "local",
+      openclawAgent: draft.openclawAgent || "jgmao-support-agent",
+      distributionTargets: Array.isArray(draft.distributionTargets) ? draft.distributionTargets : ["website", "feishu"],
+      feishuReady: Boolean(draft.feishuReady),
+    },
+  };
+
+  const source = await readFile(faqsPath, "utf8");
+  if (source.includes(`id: "${id}"`) || source.includes(`"id": "${id}"`)) {
+    throw new Error(`FAQ id already exists: ${id}`);
+  }
+
+  const marker = "export const faqItems: FaqItem[] = [";
+  const markerIndex = source.indexOf(marker);
+  if (markerIndex === -1) {
+    throw new Error("Could not find faqItems array in src/content/faqs.ts");
+  }
+
+  const insertIndex = markerIndex + marker.length;
+  const itemSource = `\n  ${serializeFaqItem(faqItem).replaceAll("\n", "\n  ")},`;
+  const updated = `${source.slice(0, insertIndex)}${itemSource}${source.slice(insertIndex)}`;
+
+  await writeFile(faqsPath, updated, "utf8");
+  console.log(`Imported FAQ draft: ${id}`);
+}
+
 async function main() {
   if (!process.argv[2] || process.argv[2] === "--help" || process.argv[2] === "-h") {
     usage();
@@ -89,12 +208,18 @@ async function main() {
   await writeFile(localDraftPath, `${JSON.stringify(approvedDraft, null, 2)}\n`, "utf8");
 
   const relativeDraftPath = path.relative(rootDir, localDraftPath);
-  run("node", ["scripts/import-insight-draft.mjs", relativeDraftPath, "--check"]);
-  run("node", ["scripts/import-insight-draft.mjs", relativeDraftPath]);
+  if (isFaqTask(task, approvedDraft)) {
+    await importFaqDraft(approvedDraft);
+  } else {
+    run("node", ["scripts/import-insight-draft.mjs", relativeDraftPath, "--check"]);
+    run("node", ["scripts/import-insight-draft.mjs", relativeDraftPath]);
+  }
   run("npm", ["run", "build"]);
   run("bash", ["deploy/deploy-jgmao-8080.sh"]);
 
-  const articleUrl = `https://www.jgmao.com/insights/${slug}/`;
+  const directory = taskDirectory(task, approvedDraft);
+  const publicPath = approvedDraft.publicPath || `/${directory}/${slug}/`;
+  const articleUrl = `https://www.jgmao.com${publicPath.startsWith("/") ? publicPath : `/${publicPath}`}`;
   const now = new Date().toISOString();
   const publishedTask = {
     ...task,
@@ -115,7 +240,7 @@ async function main() {
     `${process.env.SERVER_USER || "root"}@${process.env.SERVER_HOST || "8.130.11.205"}:${remoteTaskPath}`,
   ]);
 
-  const notificationMessage = `官网文章已发布\n标题：${approvedDraft.title || ""}\n链接：${articleUrl}`;
+  const notificationMessage = `${directory === "faq" ? "官网 FAQ 已发布" : "官网文章已发布"}\n标题：${approvedDraft.title || ""}\n链接：${articleUrl}`;
   const notifyScript = `
 python3 - <<'PY'
 import json, shlex, subprocess, urllib.request
@@ -148,7 +273,7 @@ print("notified")
 PY`;
   run("ssh", sshArgs(notifyScript));
 
-  console.log(`Published insight: ${articleUrl}`);
+  console.log(`Published official content: ${articleUrl}`);
 }
 
 main().catch((error) => {

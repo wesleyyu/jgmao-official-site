@@ -124,3 +124,7 @@ export function getPublishedFaqsByIds(ids: string[]) {
     .map((id) => published.find((item) => item.id === id))
     .filter((item): item is FaqItem => Boolean(item));
 }
+
+export function getPublishedFaqById(id: string) {
+  return getPublishedFaqs().find((item) => item.id === id);
+}

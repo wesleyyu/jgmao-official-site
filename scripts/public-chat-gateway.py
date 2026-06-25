@@ -1016,6 +1016,44 @@ def sanitize_insight_slug(slug):
     return normalized[:80]
 
 
+def resolve_publish_directory(article_type="", directory=""):
+    requested_directory = re.sub(r"[^a-z0-9-]+", "-", (directory or "").strip().lower()).strip("-")
+    requested_type = (article_type or "").strip().upper()
+    if requested_directory in ["faq", "cases", "insights"]:
+        return requested_directory
+    if requested_type == "QA":
+        return "faq"
+    if requested_type == "CASE_STUDY":
+        return "cases"
+    return "insights"
+
+
+def build_publish_public_path(slug, article_type="", directory=""):
+    resolved_directory = resolve_publish_directory(article_type, directory)
+    safe_slug = sanitize_insight_slug(slug)
+    if not safe_slug:
+        return "/{}/".format(resolved_directory)
+    return "/{}/{}/".format(resolved_directory, safe_slug)
+
+
+def build_publish_article_url(task):
+    draft = task.get("draft") if isinstance(task.get("draft"), dict) else {}
+    article = task.get("article") if isinstance(task.get("article"), dict) else {}
+    public_path = (
+        task.get("publicPath")
+        or draft.get("publicPath")
+        or article.get("publicPath")
+        or build_publish_public_path(
+            task.get("slug") or draft.get("slug") or article.get("slug") or "",
+            task.get("articleType") or draft.get("articleType") or article.get("articleType") or "",
+            task.get("directory") or draft.get("directory") or article.get("directory") or "",
+        )
+    )
+    if not str(public_path).startswith("/"):
+        public_path = "/" + str(public_path)
+    return "{}{}".format(PUBLIC_SITE_URL, public_path)
+
+
 def slugify_insight_title(title):
     words = re.findall(r"[a-zA-Z0-9]+", (title or "").lower())
     if words:
@@ -1252,7 +1290,10 @@ def list_insight_tasks(statuses=None, limit=50):
                     "operator": task.get("operator") or "",
                     "title": draft.get("title") or "",
                     "summary": draft.get("summary") or "",
-                    "articleUrl": "{}/insights/{}/".format(PUBLIC_SITE_URL, task.get("slug") or ""),
+                    "articleType": task.get("articleType") or draft.get("articleType") or "",
+                    "directory": task.get("directory") or draft.get("directory") or "",
+                    "publicPath": task.get("publicPath") or draft.get("publicPath") or "",
+                    "articleUrl": build_publish_article_url(task),
                     "createdAt": task.get("createdAt") or "",
                     "updatedAt": task.get("updatedAt") or "",
                     "approvedAt": task.get("approvedAt") or "",
@@ -1370,12 +1411,34 @@ def build_insight_task_from_growth_engine(payload, operator=""):
     if not slug:
         raise RuntimeError("缺少有效文章 slug。")
 
+    article_type = str(draft.get("articleType") or source_article.get("articleType") or "").strip().upper()
+    directory = resolve_publish_directory(
+        article_type,
+        draft.get("directory") or source_article.get("directory") or "",
+    )
+    public_path = str(
+        draft.get("publicPath")
+        or source_article.get("publicPath")
+        or build_publish_public_path(slug, article_type, directory)
+    ).strip()
+    if not public_path.startswith("/"):
+        public_path = "/" + public_path
+    canonical_url = str(
+        draft.get("canonicalUrl")
+        or source_article.get("canonicalUrl")
+        or "{}{}".format(PUBLIC_SITE_URL, public_path)
+    ).strip()
+
     incoming_status = str(payload.get("status") or draft.get("status") or "").strip().lower()
     task_status = "approved" if incoming_status in ["published", "publish", "approved"] else "pending"
     today = datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d")
     normalized_draft = {
         "slug": slug,
         "status": "published" if task_status == "approved" else "draft",
+        "articleType": article_type or ("QA" if directory == "faq" else "STANDARD"),
+        "directory": directory,
+        "publicPath": public_path,
+        "canonicalUrl": canonical_url,
         "category": draft.get("category") or "JGMAO 增长洞察",
         "title": title,
         "summary": summary,
@@ -1403,6 +1466,10 @@ def build_insight_task_from_growth_engine(payload, operator=""):
         "slug": slug,
         "status": task_status,
         "source": "growth_engine",
+        "articleType": normalized_draft["articleType"],
+        "directory": directory,
+        "publicPath": public_path,
+        "canonicalUrl": canonical_url,
         "article": source_article,
         "draft": normalized_draft,
         "operator": operator,
@@ -3532,12 +3599,15 @@ class Handler(BaseHTTPRequestHandler):
             )
             task = build_insight_task_from_growth_engine(payload, operator=operator)
             slug = task.get("slug") or ""
-            article_url = "{}/insights/{}/".format(PUBLIC_SITE_URL, slug)
+            article_url = build_publish_article_url(task)
             self._write_json(
                 200,
                 {
                     "ok": True,
                     "slug": slug,
+                    "articleType": task.get("articleType") or "",
+                    "directory": task.get("directory") or "",
+                    "publicPath": task.get("publicPath") or "",
                     "taskStatus": task.get("status"),
                     "articleUrl": article_url,
                     "externalUrl": article_url,
@@ -3588,7 +3658,7 @@ class Handler(BaseHTTPRequestHandler):
                     "ok": True,
                     "slug": task.get("slug") or slug,
                     "taskStatus": task.get("status") or status,
-                    "articleUrl": "{}/insights/{}/".format(PUBLIC_SITE_URL, task.get("slug") or slug),
+                    "articleUrl": build_publish_article_url(task),
                 },
                 cache_control=True,
             )

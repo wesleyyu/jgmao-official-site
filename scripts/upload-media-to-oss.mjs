@@ -42,6 +42,7 @@ Options:
 
 Optional env:
   ALIYUN_OSS_ENDPOINT=https://custom-endpoint
+  ALIYUN_OSS_RESOURCE_BUCKET=access-point-alias-or-bucket-name
   ALIYUN_OSS_ACL=public-read
 `);
 }
@@ -120,12 +121,16 @@ function buildConfig() {
   const accessKeyId = process.env.ALIYUN_OSS_ACCESS_KEY_ID || "";
   const accessKeySecret = process.env.ALIYUN_OSS_ACCESS_KEY_SECRET || "";
   const publicBaseUrl = process.env.ALIYUN_OSS_PUBLIC_BASE_URL || "";
+  const resourceBucket =
+    process.env.ALIYUN_OSS_RESOURCE_BUCKET ||
+    process.env.ALIYUN_OSS_ACCESS_POINT_ALIAS ||
+    bucket;
   const endpoint =
     process.env.ALIYUN_OSS_ENDPOINT ||
     (bucket && region ? `https://${bucket}.${region}.aliyuncs.com` : "");
   const acl = process.env.ALIYUN_OSS_ACL || "";
 
-  return { bucket, region, accessKeyId, accessKeySecret, publicBaseUrl, endpoint, acl };
+  return { bucket, region, resourceBucket, accessKeyId, accessKeySecret, publicBaseUrl, endpoint, acl };
 }
 
 function assertConfig(config, dryRun) {
@@ -163,7 +168,7 @@ async function uploadFile({ file, objectKey, config }) {
 
   const signature = signOssRequest({
     method: "PUT",
-    bucket: config.bucket,
+    bucket: config.resourceBucket || config.bucket,
     objectKey,
     date,
     contentType,

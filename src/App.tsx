@@ -7,6 +7,7 @@ import { lazy, Suspense } from "react";
 import { Route, Switch } from "wouter";
 
 const AiGrowthNewPage = lazy(() => import("@/pages/AiGrowthNew"));
+const FaqDetailPage = lazy(() => import("@/pages/Faq").then((module) => ({ default: module.FaqDetailPage })));
 const FaqIndexPage = lazy(() => import("@/pages/Faq").then((module) => ({ default: module.FaqIndexPage })));
 const GeoReportPage = lazy(() => import("@/pages/GeoReport"));
 const GeoScorePage = lazy(() => import("@/pages/GeoScore"));
@@ -18,6 +19,8 @@ const HealthConsumerDemoPage = lazy(() => import("@/pages/HealthConsumerDemo"));
 const InsightDetailPage = lazy(() => import("@/pages/Insights").then((module) => ({ default: module.InsightDetailPage })));
 const InsightsIndexPage = lazy(() => import("@/pages/Insights").then((module) => ({ default: module.InsightsIndexPage })));
 const IndustryDemoPage = lazy(() => import("@/pages/IndustryDemo"));
+const ShengmuGeoGrowthPage = lazy(() => import("@/pages/ShengmuGeoGrowth"));
+const VetliGeoGrowthPage = lazy(() => import("@/pages/VetliGeoGrowth"));
 const WebsiteCreatePage = lazy(() => import("@/pages/WebsiteCreate"));
 
 function RouteFallback() {
@@ -57,6 +60,12 @@ function App() {
               <Route path="/faq/">
                 <FaqIndexPage locale="zh" />
               </Route>
+              <Route path="/faq/:slug">
+                <FaqDetailPage locale="zh" />
+              </Route>
+              <Route path="/faq/:slug/">
+                <FaqDetailPage locale="zh" />
+              </Route>
               <Route path="/h5">
                 <H5LandingPage />
               </Route>
@@ -74,6 +83,18 @@ function App() {
               </Route>
               <Route path="/ai-growth-new/">
                 <AiGrowthNewPage />
+              </Route>
+              <Route path="/customer-cases/shengmu-geo-growth">
+                <ShengmuGeoGrowthPage />
+              </Route>
+              <Route path="/customer-cases/shengmu-geo-growth/">
+                <ShengmuGeoGrowthPage />
+              </Route>
+              <Route path="/customer-cases/vetli-geo-growth">
+                <VetliGeoGrowthPage />
+              </Route>
+              <Route path="/customer-cases/vetli-geo-growth/">
+                <VetliGeoGrowthPage />
               </Route>
               <Route path="/geo-score">
                 <GeoScorePage />

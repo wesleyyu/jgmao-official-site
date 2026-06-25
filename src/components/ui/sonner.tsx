@@ -4,22 +4,21 @@ import {
   Loader2Icon,
   OctagonXIcon,
   TriangleAlertIcon,
-} from "lucide-react"
-import { Toaster as Sonner, type ToasterProps } from "sonner"
-import * as React from "react"
+} from "lucide-react";
+import * as React from "react";
+import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  // Detect theme from document class (set by ThemeContext)
-  const [theme, setTheme] = React.useState<"light" | "dark">("light")
-  
+  const [theme, setTheme] = React.useState<"light" | "dark">("light");
+
   React.useEffect(() => {
     const observer = new MutationObserver(() => {
-      setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light")
-    })
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
-    setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light")
-    return () => observer.disconnect()
-  }, [])
+      setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light");
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light");
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <Sonner
@@ -42,7 +41,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }
       {...props}
     />
-  )
-}
+  );
+};
 
-export { Toaster }
+export { Toaster };
