@@ -97,8 +97,13 @@ async function copyText(value: string) {
   }
 }
 
-function buildWecomClaimPrompt(relationshipStatus?: string, accessLocked?: boolean) {
-  if (relationshipStatus === "removed" || accessLocked) {
+function canViewReport(status?: string, relationshipStatus?: string, accessLocked?: boolean) {
+  return (status === "active" || status === "delivered")
+    && relationshipStatus !== "removed" && accessLocked === false;
+}
+
+function buildWecomClaimPrompt(relationshipStatus?: string) {
+  if (relationshipStatus === "removed") {
     return "请重新添加企微客服，继续免费获得详细报告。";
   }
   return "请添加企微客服，免费获得详细报告。";
@@ -109,6 +114,7 @@ function resolveWecomQrImage(supportUrl?: string) {
   if (!value) return wecomSupportQrImage;
   try {
     const url = new URL(value);
+    if (url.origin === "https://wework.qpic.cn") return value;
     const pathname = url.pathname.toLowerCase();
     const contentHint = url.searchParams.get("type") || url.searchParams.get("format") || "";
     if (/\.(png|jpe?g|webp|gif|svg)$/.test(pathname) || /image|qr|qrcode/i.test(contentHint)) {
@@ -193,7 +199,6 @@ type ScoreResult = {
 
 type ReportMeta = {
   token: string;
-  reportUrl: string;
   reportStatus: string;
   unchangedWithin24h: boolean;
   accessLocked?: boolean;
@@ -230,7 +235,6 @@ export default function GeoScorePage() {
   const [isCopyingAccessLink, setIsCopyingAccessLink] = useState(false);
   const [accessLinkFeedback, setAccessLinkFeedback] = useState("");
   const [accessLinkCopied, setAccessLinkCopied] = useState(false);
-  const [accessEntryHighlighted, setAccessEntryHighlighted] = useState(false);
   const [wecomPromptHighlighted, setWecomPromptHighlighted] = useState(false);
   const reportTokenFromQuery = typeof window !== "undefined"
     ? new URLSearchParams(window.location.search).get("report")?.trim() || ""
@@ -239,8 +243,7 @@ export default function GeoScorePage() {
   const activeReportToken = reportTokenFromQuery || recentReportToken;
   const isReportUnlocked = Boolean(
     reportMeta?.token
-      && reportMeta.wecomClaim?.status === "delivered"
-      && !reportMeta.accessLocked,
+      && canViewReport(reportMeta.wecomClaim?.status, reportMeta.wecomClaim?.relationshipStatus, reportMeta.accessLocked),
   );
 
   function replaceWithReportEntryUrl(token: string) {
@@ -400,16 +403,15 @@ export default function GeoScorePage() {
         setScoreResult(report.result as ScoreResult);
         setReportMeta({
           token: String(report.token || activeReportToken),
-          reportUrl: String(report.reportUrl || ""),
           reportStatus: String(report.reportStatus || ""),
           unchangedWithin24h: Boolean(report.unchangedWithin24h),
-          accessLocked: Boolean(payload?.accessLocked),
+          accessLocked: payload?.accessLocked !== false,
           accessMessage: String(payload?.accessMessage || ""),
           wecomClaim: {
             claimToken: String(report.wecomClaim?.claimToken || ""),
             status: String(report.wecomClaim?.status || "pending"),
             deliveredAt: String(report.wecomClaim?.deliveredAt || ""),
-            supportUrl: String(report.wecomClaim?.supportUrl || ""),
+            supportUrl: String(payload.wecomQrUrl || report.wecomClaim?.qrUrl || report.wecomClaim?.supportUrl || ""),
             sourceType: String(report.wecomClaim?.sourceType || ""),
             relationshipStatus: String(report.wecomClaim?.relationshipStatus || "pending"),
           },
@@ -424,10 +426,10 @@ export default function GeoScorePage() {
         writeRecentReportToken(String(report.token || activeReportToken));
         const relationshipStatus = String(report.wecomClaim?.relationshipStatus || "pending");
         const claimStatus = String(report.wecomClaim?.status || "pending");
-        if (claimStatus === "delivered" && !payload?.accessLocked) {
+        if (canViewReport(claimStatus, relationshipStatus, payload.accessLocked)) {
           setSubmitMessage(reportTokenFromQuery ? "已读取你的专属入口链接，可继续查看当前评分结果与详细报告。" : "已找到你上次的评分记录，可直接查看详细报告。");
         } else {
-          setSubmitMessage(`${reportTokenFromQuery ? "已读取你的专属入口链接" : "已找到你上次的评分记录"}，${buildWecomClaimPrompt(relationshipStatus, Boolean(payload?.accessLocked))}`);
+          setSubmitMessage(`${reportTokenFromQuery ? "已读取你的专属入口链接" : "已找到你上次的评分记录"}，${buildWecomClaimPrompt(relationshipStatus)}`);
         }
       } catch {
         // noop
@@ -441,10 +443,8 @@ export default function GeoScorePage() {
   }, [activeReportToken, reportTokenFromQuery]);
 
   useEffect(() => {
-    const token = reportMeta?.token || reportTokenFromQuery;
-    const claimStatus = reportMeta?.wecomClaim?.status || "";
-    const relationshipStatus = reportMeta?.wecomClaim?.relationshipStatus || "";
-    if (!token || (claimStatus === "delivered" && relationshipStatus !== "removed")) {
+    const token = reportMeta?.token;
+    if (!token || isReportUnlocked) {
       return;
     }
 
@@ -462,29 +462,26 @@ export default function GeoScorePage() {
             return;
           }
           const report = payload.report;
-          if (String(report.wecomClaim?.status || "") !== "delivered") {
+          if (report.token !== token || !canViewReport(report.wecomClaim?.status, report.wecomClaim?.relationshipStatus, payload.accessLocked)) {
             return;
           }
-          setReportMeta((current) => current ? ({
+          setReportMeta((current) => current?.token === token ? ({
             ...current,
             token: String(report.token || current.token || token),
-            reportUrl: String(report.reportUrl || current.reportUrl || ""),
             reportStatus: String(report.reportStatus || current.reportStatus || ""),
             unchangedWithin24h: Boolean(report.unchangedWithin24h),
-            accessLocked: Boolean(payload?.accessLocked),
+            accessLocked: payload?.accessLocked !== false,
             accessMessage: String(payload?.accessMessage || ""),
             wecomClaim: {
               claimToken: String(report.wecomClaim?.claimToken || current.wecomClaim?.claimToken || ""),
               status: String(report.wecomClaim?.status || "delivered"),
               deliveredAt: String(report.wecomClaim?.deliveredAt || ""),
-              supportUrl: String(report.wecomClaim?.supportUrl || current.wecomClaim?.supportUrl || ""),
+              supportUrl: String(payload.wecomQrUrl || report.wecomClaim?.qrUrl || report.wecomClaim?.supportUrl || current.wecomClaim?.supportUrl || ""),
               sourceType: String(report.wecomClaim?.sourceType || current.wecomClaim?.sourceType || ""),
               relationshipStatus: String(report.wecomClaim?.relationshipStatus || current.wecomClaim?.relationshipStatus || "pending"),
             },
           }) : current);
-          setSubmitMessage(String(payload?.accessLocked)
-            ? (String(payload?.accessMessage || "") || "请重新添加企微客服，继续免费获得详细报告。")
-            : "企微领取已完成，你现在可以直接查看详细报告。");
+          setSubmitMessage("企微领取已完成，你现在可以直接查看详细报告。");
         } catch {
           // noop
         }
@@ -495,7 +492,7 @@ export default function GeoScorePage() {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [reportMeta?.token, reportMeta?.wecomClaim?.status, reportTokenFromQuery]);
+  }, [reportMeta?.token, isReportUnlocked]);
 
   async function handleSubmit() {
     const websiteUrl = form.websiteUrl.trim();
@@ -537,16 +534,15 @@ export default function GeoScorePage() {
       setScoreResult(payload.result as ScoreResult);
       const nextReportMeta: ReportMeta = {
         token: String(payload.reportToken || ""),
-        reportUrl: String(payload.reportUrl || ""),
         reportStatus: String(payload.reportStatus || ""),
         unchangedWithin24h: Boolean(payload.unchangedWithin24h),
-        accessLocked: Boolean(payload.accessLocked),
+        accessLocked: payload.accessLocked !== false,
         accessMessage: String(payload.accessMessage || ""),
         wecomClaim: {
           claimToken: String(payload.wecomClaim?.claimToken || ""),
           status: String(payload.wecomClaim?.status || "pending"),
           deliveredAt: String(payload.wecomClaim?.deliveredAt || ""),
-          supportUrl: String(payload.wecomClaim?.supportUrl || ""),
+          supportUrl: String(payload.wecomQrUrl || payload.wecomClaim?.qrUrl || payload.wecomClaim?.supportUrl || ""),
           sourceType: String(payload.wecomClaim?.sourceType || ""),
           relationshipStatus: String(payload.wecomClaim?.relationshipStatus || "pending"),
         },
@@ -556,7 +552,9 @@ export default function GeoScorePage() {
         writeRecentReportToken(nextReportMeta.token);
         replaceWithReportEntryUrl(nextReportMeta.token);
       }
-      setSubmitMessage("基础评分已生成，已为你生成专属入口链接，可继续通过添加企微免费获取详细报告。");
+      setSubmitMessage(canViewReport(nextReportMeta.wecomClaim?.status, nextReportMeta.wecomClaim?.relationshipStatus, nextReportMeta.accessLocked)
+        ? "详细报告已解锁，可直接查看。"
+        : "基础评分已生成，已为你生成专属入口链接，可继续通过添加企微免费获取详细报告。");
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : "提交失败，请稍后再试。");
     } finally {
@@ -592,10 +590,8 @@ export default function GeoScorePage() {
 
   function handleOpenAccessEntry() {
     if (!reportMeta?.token) return;
-    const accessUrl = `${siteOrigin}/geo-score/?report=${encodeURIComponent(reportMeta.token)}`;
-    const needsWecomClaim = reportMeta.wecomClaim?.status !== "delivered" || reportMeta.accessLocked;
-    if (needsWecomClaim) {
-      const prompt = buildWecomClaimPrompt(reportMeta.wecomClaim?.relationshipStatus, reportMeta.accessLocked);
+    if (!isReportUnlocked) {
+      const prompt = buildWecomClaimPrompt(reportMeta.wecomClaim?.relationshipStatus);
       setWecomPromptHighlighted(true);
       if (typeof window !== "undefined") {
         window.setTimeout(() => {
@@ -615,17 +611,7 @@ export default function GeoScorePage() {
       return;
     }
     if (typeof window !== "undefined") {
-      setAccessEntryHighlighted(true);
-      window.setTimeout(() => {
-        setAccessEntryHighlighted(false);
-      }, 1800);
-      if (reportMeta.reportUrl) {
-        window.location.href = reportMeta.reportUrl;
-        return;
-      }
-      if (window.location.search !== `?report=${encodeURIComponent(reportMeta.token)}`) {
-        window.location.href = accessUrl;
-      }
+      window.location.href = `/geo-report/${encodeURIComponent(reportMeta.token)}/`;
     }
   }
 
@@ -648,7 +634,7 @@ export default function GeoScorePage() {
             企业官网 GEO 评分器
           </motion.h1>
           <p className="mt-4 text-sm leading-7 text-slate-200">
-            输入官网网址，免费获取基础 GEO 评分，查看官网在 AI 抓取、理解与采信中的基础表现；添加企微后可继续免费获取详细报告。
+            输入官网网址，免费获取基础 GEO 评分，查看官网在 AI 抓取、理解与采信中的基础表现。
           </p>
           {reportTokenFromQuery ? (
             <p className="mt-3 rounded-2xl border border-cyan-300/20 bg-cyan-300/10 px-3 py-2 text-xs leading-6 text-cyan-100">
@@ -675,14 +661,14 @@ export default function GeoScorePage() {
 		            <p className="mt-2 text-sm leading-6 text-cyan-50/85">
 		              {isReportUnlocked
 		                ? "已识别到你上次提交并完成企微解锁的报告，可直接继续查看。"
-		                : buildWecomClaimPrompt(reportMeta.wecomClaim?.relationshipStatus, reportMeta.accessLocked)}
+		                : buildWecomClaimPrompt(reportMeta.wecomClaim?.relationshipStatus)}
 		            </p>
 	            <button
 	              type="button"
 	              onClick={handleOpenAccessEntry}
 		              className="mt-4 inline-flex w-full items-center justify-center rounded-full bg-cyan-300 px-4 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-200"
 		            >
-		              {isReportUnlocked ? "查看详细报告" : "重新添加企微解锁报告"}
+		              {isReportUnlocked ? "查看详细报告" : reportMeta.wecomClaim?.relationshipStatus === "removed" ? "重新添加企微解锁报告" : "添加企微解锁报告"}
 		            </button>
 		          </section>
 		        ) : null}
@@ -814,15 +800,9 @@ export default function GeoScorePage() {
                   <button
                     type="button"
                     onClick={handleOpenAccessEntry}
-                    className={`inline-flex w-full items-center justify-center rounded-full border px-4 py-3 text-sm font-semibold transition ${
-                      accessEntryHighlighted
-                        ? "border-cyan-200/40 bg-cyan-200/20 text-white"
-                        : "border-cyan-300/25 bg-cyan-300/10 text-cyan-100 hover:bg-cyan-300/15"
-                    }`}
+                    className="inline-flex w-full items-center justify-center rounded-full border border-cyan-300/25 bg-cyan-300/10 px-4 py-3 text-sm font-semibold text-cyan-100 transition hover:bg-cyan-300/15"
                   >
-                    {accessEntryHighlighted
-                      ? (reportMeta.wecomClaim?.status === "delivered" && !reportMeta.accessLocked ? "正在打开详细报告..." : "正在打开你的专属入口...")
-                      : (reportMeta.wecomClaim?.status === "delivered" && !reportMeta.accessLocked ? "查看详细报告" : "打开我的专属入口")}
+                    打开我的专属入口
                   </button>
                   <button
                     type="button"
